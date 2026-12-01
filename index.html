@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linux Lab · Chapter 4: Searching and Extracting Data</title>
+<style>
+:root{--bg:#f4f6fa;--surface:#ffffff;--text:#1d2430;--muted:#5b6575;--line:#d9dee7;--blue:#00407f;--gold:#f5c400;--term:#0d1117;--termtext:#d6e2ea;--ok:#1f9d55;--bad:#c63b3b;--cmd:#7ee787;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0e1116;--surface:#171c24;--text:#e6ebf2;--muted:#9aa5b5;--line:#2a313c;--blue:#7fb2ff;--gold:#f5c400;--term:#070a0e;--termtext:#d6e2ea;--ok:#3ddc84;--bad:#ff7b7b;--cmd:#7ee787;}}
+:root[data-theme="dark"]{--bg:#0e1116;--surface:#171c24;--text:#e6ebf2;--muted:#9aa5b5;--line:#2a313c;--blue:#7fb2ff;--gold:#f5c400;--term:#070a0e;--termtext:#d6e2ea;--ok:#3ddc84;--bad:#ff7b7b;--cmd:#7ee787;}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--blue);color:#fff;padding:14px 20px;border-bottom:4px solid var(--gold)}
+header h1{margin:0;font-size:1.2rem}
+header p{margin:4px 0 0;opacity:.85;font-size:.9rem}
+.wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;padding:16px;max-width:1300px;margin:0 auto}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.full{grid-column:1/-1}
+h2{font-size:1rem;margin:0 0 10px;color:var(--blue)}
+h3{font-size:.95rem;margin:4px 0 6px}
+.term{background:var(--term);color:var(--termtext);border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86rem;padding:12px;height:440px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+.term .p{color:var(--cmd)}
+.term .ok{color:var(--cmd)}
+.term .bad{color:#ff7b7b}
+.inputrow{display:flex;gap:8px;margin-top:10px;align-items:center}
+.ps{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.84rem;white-space:nowrap;color:var(--ok)}
+input[type=text]{flex:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92rem;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text);min-width:0}
+button{font:inherit;padding:7px 11px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--blue)}
+button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.missions{max-height:420px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+.mission{display:flex;gap:8px;align-items:center;text-align:left;width:100%}
+.mission.sel{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
+.num{font-weight:700;min-width:28px;color:var(--blue)}
+.mtitle{flex:1}
+.done{color:var(--ok);font-weight:700}
+.detail{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.detail p{margin:6px 0;line-height:1.5}
+pre.code{background:var(--term);color:var(--termtext);padding:8px;border-radius:6px;overflow-x:auto;font-size:.85rem;margin:6px 0;white-space:pre-wrap}
+.feedback{margin-top:8px;font-weight:600;min-height:1.2em}
+.ok{color:var(--ok)}
+.bad{color:var(--bad)}
+.cheat{display:flex;flex-wrap:wrap;gap:6px}
+.cheat button{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem}
+.tip{border-left:4px solid var(--gold);padding:8px 12px;background:var(--bg);border-radius:4px;margin-top:10px;line-height:1.5}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0}
+.bar span{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.small{font-size:.85rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Linux Search &amp; Extract Lab · Chapter 4</h1>
+  <p>Searching and Extracting Data from Files: find, cat/head/tail, grep/fgrep, regex, cut, awk, sed</p>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2>Terminal (simulated Linux shell)</h2>
+    <div class="term" id="term" aria-live="polite"></div>
+    <div class="inputrow">
+      <span class="ps" id="ps"></span>
+      <input type="text" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type a command and press Enter (try: help)">
+    </div>
+    <div class="btns">
+      <button id="btnReset">Reset practice files</button>
+      <button id="btnClear">Clear screen</button>
+      <button id="btnCopy">Copy transcript</button>
+    </div>
+    <p class="small">Use the up and down arrows to repeat previous commands. Work from the folder <code>~/ch4</code>, where the practice files are.</p>
+  </div>
+
+  <div class="card">
+    <h2>Missions (22)</h2>
+    <div class="small" id="prog"></div>
+    <div class="bar"><span id="bar"></span></div>
+    <div class="missions" id="missions"></div>
+    <div class="detail" id="detail"></div>
+  </div>
+
+  <div class="card full">
+    <h2>Cheat sheet (click a command to copy it into the terminal, then edit it and press Enter)</h2>
+    <div class="cheat" id="cheat"></div>
+    <div class="tip"><strong>Teacher tip.</strong> Before a student presses Enter, ask them to predict the output out loud. Then compare. Ask why a regex pattern is quoted, and why <code>fgrep</code> does not treat <code>*</code> as special. Ask what changes when <code>-i</code> is used with <code>sed</code> and when it is not.</div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   VIRTUAL FILE SYSTEM
+   ============================================================ */
+const HOME = '/home/student';
+const START = '/home/student/ch4';
+const PASSWD = 'root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nstudent:x:1000:1000:Student:/home/student:/bin/bash\nwww-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\n';
+
+const F = c => ({ type: 'file', content: c });
+const D = ch => ({ type: 'dir', children: ch });
+
+function accessLogText() {
+  const ips = ['192.168.1.10', '10.0.0.5', '172.16.2.7'];
+  const paths = ['/index.html', '/about.html', '/products', '/login', '/cart'];
+  const rows = [];
+  for (let i = 1; i <= 50; i++) {
+    const code = i % 7 === 0 ? '500 ERROR' : (i % 4 === 0 ? '404' : '200');
+    rows.push(ips[i % 3] + ' GET ' + paths[i % 5] + ' ' + code);
+  }
+  return rows.join('\n') + '\n';
+}
+
+function freshFs() {
+  return D({
+    usr: D({
+      include: D({
+        'stdio.h': F('#ifndef _STDIO_H\n#define _STDIO_H 1\n#endif\n'),
+        'stdlib.h': F('/* standard library */\n'),
+        'string.h': F('/* string functions */\n'),
+        'math.h': F('/* math functions */\n'),
+        'readme.txt': F('Header files.\n'),
+        sys: D({ 'types.h': F('/* system types */\n') })
+      })
+    }),
+    etc: D({ 'passwd': F(PASSWD) }),
+    home: D({
+      student: D({
+        ch4: D({
+          'employees.txt': F('John Smith, 1000, Sales\nJane Doe, 2000, Marketing\nJim Brown, 1500, Sales\nEmily White, 3000, IT\nMark Green, 2500, Marketing\n'),
+          'fruits.txt': F('apple\nbanana\npineapple\norange\napples are red\napple pie\ngrapes\n'),
+          'vowels.txt': F('apple\nsky\neagle\norange\numbrella\nrhythm\n'),
+          'colors.txt': F('color\ncolr\ncool\ncor\ncolour\n'),
+          'data.txt': F('Order 123 shipped\nItem 45 in stock\nCode 9876 ok\nRef 512 pending\nTotal 7 items\n'),
+          'data.csv': F('name,age,city\nAli,25,Sousse\nSara,31,Tunis\nOmar,19,Sfax\nLina,44,Sousse\n'),
+          'scores.txt': F('Ali 45\nSara 78\nOmar 90\nLina 33\n'),
+          'document.txt': F('Hello world\nhello again\nThis line has error*found in it\nerror found here\nNo match on this line\n'),
+          'animals.txt': F('cat\ndog\nthe cat sat\nbird\ncat food\n'),
+          'access.log': F(accessLogText()),
+          tmp: D({
+            'old1.bak': F('old data 1\n'),
+            'old2.bak': F('old data 2\n'),
+            'notes.txt': F('keep me\n')
+          })
+        })
+      })
+    })
+  });
+}
+
+let fs = freshFs();
+let cwd = START;
+
+/* ============================================================
+   PATH HELPERS
+   ============================================================ */
+function resolvePath(base, p) {
+  if (p === '~' || p.startsWith('~/')) p = HOME + p.slice(1);
+  const parts = p.startsWith('/') ? [] : base.split('/').filter(Boolean);
+  for (const s of p.split('/')) {
+    if (!s || s === '.') continue;
+    if (s === '..') parts.pop(); else parts.push(s);
+  }
+  return '/' + parts.join('/');
+}
+function nodeAt(abs, root) {
+  let n = root || fs;
+  for (const s of abs.split('/').filter(Boolean)) {
+    if (!n || n.type !== 'dir') return null;
+    n = n.children[s];
+  }
+  return n || null;
+}
+function parentAt(abs, root) {
+  const parts = abs.split('/').filter(Boolean);
+  const name = parts.pop();
+  return { par: nodeAt('/' + parts.join('/'), root), name };
+}
+function baseName(abs) {
+  const p = abs.split('/').filter(Boolean);
+  return p.length ? p[p.length - 1] : '/';
+}
+function joinDisp(d, k) { return d.replace(/\/$/, '') + '/' + k; }
+
+/* walk: pre-order listing of abs path, with display names as typed by the user */
+function walk(abs, disp, list) {
+  const node = nodeAt(abs);
+  if (!node) return;
+  list.push({ abs, disp, node, name: baseName(abs) });
+  if (node.type === 'dir') {
+    for (const k of Object.keys(node.children).sort()) {
+      walk(abs === '/' ? '/' + k : abs + '/' + k, joinDisp(disp, k), list);
+    }
+  }
+}
+
+function flat(node, path, out) {
+  out = out || {};
+  if (node.type === 'file') out[path] = node.content;
+  else {
+    out[path + '#'] = 1;
+    for (const k of Object.keys(node.children).sort()) flat(node.children[k], path.replace(/\/$/, '') + '/' + k, out);
+  }
+  return out;
+}
+
+function clone(x) { return JSON.parse(JSON.stringify(x)); }
+
+/* ============================================================
+   TOKENIZER AND PIPES
+   ============================================================ */
+function splitPipes(s) {
+  const parts = [];
+  let cur = '', q = null;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { cur += c; if (c === q) q = null; continue; }
+    if (c === '\\') { cur += c + (s[i + 1] || ''); i++; continue; }
+    if (c === "'" || c === '"') { q = c; cur += c; continue; }
+    if (c === '|') { parts.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  if (q) throw new Error('unexpected EOF while looking for matching `' + q + "'");
+  parts.push(cur);
+  return parts;
+}
+
+function tokenize(s) {
+  const toks = [];
+  let cur = '', inTok = false, q = null;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) {
+      if (c === q) q = null; else cur += c;
+      continue;
+    }
+    if (c === "'" || c === '"') { q = c; inTok = true; continue; }
+    if (c === '\\' && i + 1 < s.length) { cur += s[++i]; inTok = true; continue; }
+    if (/\s/.test(c)) {
+      if (inTok) { toks.push(cur); cur = ''; inTok = false; }
+      continue;
+    }
+    cur += c; inTok = true;
+  }
+  if (q) throw new Error('unexpected EOF while looking for matching `' + q + "'");
+  if (inTok) toks.push(cur);
+  return toks;
+}
+
+/* ============================================================
+   REGEX HELPERS
+   ============================================================ */
+function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+/* basic regular expression (grep/sed default) -> JavaScript regex */
+function breToJs(p) {
+  let o = '';
+  for (let i = 0; i < p.length; i++) {
+    const c = p[i];
+    if (c === '\\' && i + 1 < p.length) {
+      const n = p[++i];
+      o += '(){}|+?'.includes(n) ? n : '\\' + n;
+    } else if ('(){}|+?'.includes(c)) {
+      o += '\\' + c;
+    } else o += c;
+  }
+  return o;
+}
+
+function globToRe(g) {
+  return '^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$';
+}
+
+function splitLines(text) {
+  if (text === '') return [];
+  const a = text.split('\n');
+  if (a[a.length - 1] === '') a.pop();
+  return a;
+}
+
+function readInputs(files, stdin, name) {
+  const items = [];
+  let err = '';
+  if (!files.length) {
+    if (stdin === null) return { items: [], err: name + ': missing file operand\n' };
+    return { items: [{ name: null, text: stdin }], err: '' };
+  }
+  for (const f of files) {
+    const n = nodeAt(resolvePath(cwd, f));
+    if (!n) { err += name + ': ' + f + ': No such file or directory\n'; continue; }
+    if (n.type === 'dir') { err += name + ': ' + f + ': Is a directory\n'; continue; }
+    items.push({ name: f, text: n.content });
+  }
+  return { items, err };
+}
+
+/* ============================================================
+   COMMANDS
+   ============================================================ */
+function headTail(args, stdin, name) {
+  let n = 10, plus = false;
+  const files = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '-n') {
+      const v = args[++i] || '';
+      if (v.startsWith('+')) { plus = true; n = parseInt(v.slice(1), 10); }
+      else n = parseInt(v, 10);
+    } else if (/^-n\d+$/.test(a)) n = parseInt(a.slice(2), 10);
+    else if (/^-\d+$/.test(a)) n = parseInt(a.slice(1), 10);
+    else files.push(a);
+  }
+  if (isNaN(n)) return { err: name + ': invalid number of lines\n' };
+  const r = readInputs(files, stdin, name);
+  let out = '';
+  for (const it of r.items) {
+    const L = splitLines(it.text);
+    let sel;
+    if (name === 'head') sel = L.slice(0, n);
+    else if (plus) sel = L.slice(Math.max(0, n - 1));
+    else sel = n === 0 ? [] : L.slice(-n);
+    out += sel.map(l => l + '\n').join('');
+  }
+  return { out, err: r.err };
+}
+
+function cmdGrep(name, args, stdin) {
+  const o = { i: false, n: false, r: false, v: false, c: false, E: name === 'egrep', F: name === 'fgrep' };
+  const pos = [];
+  for (const a of args) {
+    if (a.length > 1 && a[0] === '-') {
+      for (const ch of a.slice(1)) {
+        if (ch === 'R') o.r = true;
+        else if ('invcEFr'.includes(ch)) o[ch] = true;
+        else return { err: name + ": invalid option -- '" + ch + "'\n" };
+      }
+    } else pos.push(a);
+  }
+  if (!pos.length) return { err: 'Usage: ' + name + ' [OPTION]... PATTERN [FILE]...\n' };
+  const pat = pos.shift();
+  let re;
+  try {
+    const src = o.F ? escapeRe(pat) : (o.E ? pat : breToJs(pat));
+    re = new RegExp(src, o.i ? 'i' : '');
+  } catch (e) { return { err: name + ': invalid regular expression\n' }; }
+
+  let sources = [], err = '';
+  let files = pos;
+  if (o.r) {
+    if (!files.length) files = ['.'];
+    for (const f of files) {
+      const abs = resolvePath(cwd, f);
+      if (!nodeAt(abs)) { err += 'grep: ' + f + ': No such file or directory\n'; continue; }
+      const list = [];
+      walk(abs, f, list);
+      for (const it of list) if (it.node.type === 'file') sources.push({ name: it.disp, text: it.node.content });
+    }
+  } else {
+    if (!files.length && stdin === null) return { err: name + ': no input\n' };
+    const r = readInputs(files, stdin, name);
+    err += r.err;
+    sources = r.items;
+  }
+
+  const showName = o.r || files.length > 1;
+  let out = '';
+  for (const s of sources) {
+    const L = splitLines(s.text);
+    let c = 0;
+    L.forEach((line, idx) => {
+      if (re.test(line) !== o.v) {
+        c++;
+        if (!o.c) out += (showName && s.name !== null ? s.name + ':' : '') + (o.n ? (idx + 1) + ':' : '') + line + '\n';
+      }
+    });
+    if (o.c) out += (showName ? s.name + ':' : '') + c + '\n';
+  }
+  return { out, err };
+}
+
+function parseSize(s) {
+  const m = /^([+-]?)(\d+)([ckMG]?)$/.exec(s || '');
+  if (!m) return null;
+  const unitMap = { '': 512, c: 1, k: 1024, M: 1048576, G: 1073741824 };
+  return { sign: m[1], n: parseInt(m[2], 10), unit: unitMap[m[3]] };
+}
+
+function matchTest(t, it) {
+  if (t.t === 'name') return t.re.test(it.name);
+  if (t.t === 'type') return t.v === 'f' ? it.node.type === 'file' : it.node.type === 'dir';
+  if (t.t === 'size') {
+    const bytes = it.node.type === 'file' ? it.node.content.length : 0;
+    const units = Math.ceil(bytes / t.unit);
+    return t.sign === '+' ? units > t.n : (t.sign === '-' ? units < t.n : units === t.n);
+  }
+  return true;
+}
+
+function cmdFind(args) {
+  let p = '.';
+  let i = 0;
+  if (args.length && !args[0].startsWith('-')) { p = args[0]; i = 1; }
+  const tests = [];
+  let del = false, exec = null;
+  for (; i < args.length; i++) {
+    const a = args[i];
+    if (a === '-name') tests.push({ t: 'name', re: new RegExp(globToRe(args[++i] || '')) });
+    else if (a === '-type') tests.push({ t: 'type', v: args[++i] });
+    else if (a === '-size') {
+      const sz = parseSize(args[++i]);
+      if (!sz) return { err: 'find: invalid -size\n' };
+      tests.push(Object.assign({ t: 'size' }, sz));
+    }
+    else if (a === '-delete') del = true;
+    else if (a === '-exec') {
+      exec = [];
+      i++;
+      while (i < args.length && args[i] !== ';') { exec.push(args[i]); i++; }
+    }
+    else if (a === '-atime' || a === '-mtime') i++;
+    else return { err: "find: unknown predicate '" + a + "'\n" };
+  }
+  const abs = resolvePath(cwd, p);
+  if (!nodeAt(abs)) return { err: "find: '" + p + "': No such file or directory\n" };
+  const list = [];
+  walk(abs, p, list);
+  const hits = list.filter(it => tests.every(t => matchTest(t, it)));
+  if (exec) {
+    let out = '', err = '';
+    for (const h of hits) {
+      const cmdArgs = exec.map(x => x === '{}' ? h.disp : x);
+      const c = cmdArgs[0], a = cmdArgs.slice(1);
+      const r = Object.prototype.hasOwnProperty.call(CMDS, c) ? CMDS[c](a, null, c) : { err: 'find: ' + c + ': not supported\n' };
+      out += r.out || '';
+      err += r.err || '';
+    }
+    return { out, err };
+  }
+  if (del) {
+    for (const h of hits) {
+      if (h.abs === '/') continue;
+      const pr = parentAt(h.abs);
+      if (pr.par && pr.par.children[pr.name]) delete pr.par.children[pr.name];
+    }
+    return { out: '' };
+  }
+  return { out: hits.map(h => h.disp + '\n').join('') };
+}
+
+function parseList(list) {
+  const preds = [];
+  for (const part of list.split(',')) {
+    let m;
+    if ((m = /^(\d+)-(\d+)$/.exec(part))) { const a = +m[1], b = +m[2]; preds.push(x => x >= a && x <= b); }
+    else if ((m = /^(\d+)-$/.exec(part))) { const a = +m[1]; preds.push(x => x >= a); }
+    else if ((m = /^-(\d+)$/.exec(part))) { const b = +m[1]; preds.push(x => x <= b); }
+    else if (/^\d+$/.test(part)) { const a = +part; preds.push(x => x === a); }
+    else return null;
+  }
+  return x => preds.some(p => p(x));
+}
+
+function cmdCut(args, stdin) {
+  let delim = '\t', mode = null, list = null;
+  const files = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '-d') delim = args[++i] || '';
+    else if (a.startsWith('-d')) delim = a.slice(2);
+    else if (a === '-f' || a === '-c') { mode = a[1]; list = args[++i]; }
+    else if (/^-[fc]/.test(a)) { mode = a[1]; list = a.slice(2); }
+    else files.push(a);
+  }
+  if (!mode || !list) return { err: 'cut: you must specify a list of bytes, characters, or fields\n' };
+  const sel = parseList(list);
+  if (!sel) return { err: 'cut: invalid field or character list\n' };
+  const d = delim[0] || '\t';
+  const r = readInputs(files, stdin, 'cut');
+  let out = '';
+  for (const it of r.items) {
+    for (const line of splitLines(it.text)) {
+      if (mode === 'c') out += [...line].filter((_, idx) => sel(idx + 1)).join('') + '\n';
+      else {
+        const f = line.split(d);
+        if (f.length === 1) out += line + '\n';
+        else out += f.filter((_, idx) => sel(idx + 1)).join(d) + '\n';
+      }
+    }
+  }
+  return { out, err: r.err };
+}
+
+/* ---------- awk ---------- */
+function isNum(v) {
+  return typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && !isNaN(Number(v)));
+}
+function truthy(v) {
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v !== 0;
+  if (isNum(v)) return Number(v) !== 0;
+  return v !== '';
+}
+function show(v) {
+  if (typeof v === 'boolean') return v ? '1' : '0';
+  return String(v);
+}
+function compare(a, b, op) {
+  const numeric = isNum(a) && isNum(b);
+  const x = numeric ? Number(a) : String(a);
+  const y = numeric ? Number(b) : String(b);
+  switch (op) {
+    case '==': return x === y;
+    case '!=': return x !== y;
+    case '<': return x < y;
+    case '>': return x > y;
+    case '<=': return x <= y;
+    case '>=': return x >= y;
+  }
+  return false;
+}
+
+function splitTop(s, seps) {
+  const out = [];
+  let cur = '', depth = 0, q = null;
+  for (const c of s) {
+    if (q) { cur += c; if (c === q) q = null; continue; }
+    if (c === '"' || c === "'") { q = c; cur += c; continue; }
+    if ('([{'.includes(c)) depth++;
+    if (')]}'.includes(c)) depth--;
+    if (depth === 0 && seps.includes(c)) { out.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  out.push(cur);
+  return out.filter(x => x.trim() !== '');
+}
+
+function matchParen(str, j) {
+  let depth = 0, q = null;
+  for (let i = j; i < str.length; i++) {
+    const c = str[i];
+    if (q) { if (c === q) q = null; continue; }
+    if (c === '"') { q = c; continue; }
+    if (c === '(') depth++;
+    else if (c === ')') { depth--; if (depth === 0) return i; }
+  }
+  throw new Error('syntax error: unmatched (');
+}
+
+function parseAwk(src) {
+  const prog = { begin: [], end: [], rules: [] };
+  const s = src;
+  let i = 0;
+  function skipWs() { while (i < s.length && /\s/.test(s[i])) i++; }
+  function readBlock() {
+    if (s[i] !== '{') throw new Error('syntax error: expected {');
+    let depth = 0, st = i + 1, q = null;
+    for (; i < s.length; i++) {
+      const c = s[i];
+      if (q) { if (c === q) q = null; continue; }
+      if (c === '"') { q = c; continue; }
+      if (c === '{') depth++;
+      else if (c === '}') {
+        depth--;
+        if (depth === 0) { const body = s.slice(st, i); i++; return body; }
+      }
+    }
+    throw new Error('syntax error: unmatched {');
+  }
+  while (true) {
+    skipWs();
+    if (i >= s.length) break;
+    if (s.startsWith('BEGIN', i)) { i += 5; skipWs(); prog.begin.push(readBlock()); continue; }
+    if (s.startsWith('END', i)) { i += 3; skipWs(); prog.end.push(readBlock()); continue; }
+    const start = i;
+    let depth = 0, q = null;
+    while (i < s.length) {
+      const c = s[i];
+      if (q) { if (c === q) q = null; i++; continue; }
+      if (c === '"') { q = c; i++; continue; }
+      if (c === '(') depth++;
+      else if (c === ')') depth--;
+      else if (c === '{' && depth === 0) break;
+      i++;
+    }
+    const pat = s.slice(start, i).trim();
+    if (i >= s.length) throw new Error('syntax error: missing action');
+    prog.rules.push({ pat, action: readBlock() });
+  }
+  return prog;
+}
+
+function exprTokens(e) {
+  const t = [];
+  let i = 0;
+  while (i < e.length) {
+    const c = e[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (c === '"') {
+      let j = i + 1, str = '';
+      while (j < e.length && e[j] !== '"') {
+        if (e[j] === '\\' && j + 1 < e.length) { str += e[j + 1]; j += 2; continue; }
+        str += e[j]; j++;
+      }
+      t.push({ k: 'str', v: str });
+      i = j + 1;
+      continue;
+    }
+    if (c === '$') {
+      const m = /^\d+/.exec(e.slice(i + 1));
+      if (!m) throw new Error('unsupported use of $');
+      t.push({ k: 'field', v: parseInt(m[0], 10) });
+      i += 1 + m[0].length;
+      continue;
+    }
+    if (/\d/.test(c)) {
+      const m = /^\d+(\.\d+)?/.exec(e.slice(i));
+      t.push({ k: 'num', v: parseFloat(m[0]) });
+      i += m[0].length;
+      continue;
+    }
+    const idm = /^[A-Za-z_]\w*/.exec(e.slice(i));
+    if (idm) { t.push({ k: 'id', v: idm[0] }); i += idm[0].length; continue; }
+    const op = ['==', '!=', '>=', '<=', '&&', '||', '>', '<', '(', ')'].find(o => e.startsWith(o, i));
+    if (op) { t.push({ k: 'op', v: op }); i += op.length; continue; }
+    throw new Error('syntax error near ' + c);
+  }
+  return t;
+}
+
+function evalExpr(src, ctx) {
+  const T = exprTokens(src);
+  let p = 0;
+  const isOp = v => T[p] && T[p].k === 'op' && T[p].v === v;
+  function getField(n) { return n === 0 ? ctx.line : (ctx.fields[n - 1] !== undefined ? ctx.fields[n - 1] : ''); }
+  function primary() {
+    const t = T[p++];
+    if (!t) throw new Error('syntax error: unexpected end of expression');
+    if (t.k === 'str' || t.k === 'num') return t.v;
+    if (t.k === 'field') return getField(t.v);
+    if (t.k === 'id') {
+      if (t.v === 'NR') return ctx.NR;
+      if (t.v === 'NF') return ctx.fields.length;
+      return '';
+    }
+    if (t.k === 'op' && t.v === '(') {
+      const v = orE();
+      if (!isOp(')')) throw new Error('syntax error: missing )');
+      p++;
+      return v;
+    }
+    throw new Error('syntax error near ' + t.v);
+  }
+  function concat() {
+    let v = primary();
+    while (T[p] && (T[p].k !== 'op' || T[p].v === '(')) v = show(v) + show(primary());
+    return v;
+  }
+  function cmp() {
+    const a = concat();
+    const ops = ['==', '!=', '>=', '<=', '>', '<'];
+    if (T[p] && T[p].k === 'op' && ops.includes(T[p].v)) {
+      const op = T[p++].v;
+      const b = concat();
+      return compare(a, b, op);
+    }
+    return a;
+  }
+  function and() {
+    let a = cmp();
+    while (isOp('&&')) { p++; const b = cmp(); a = truthy(a) && truthy(b); }
+    return a;
+  }
+  function orE() {
+    let a = and();
+    while (isOp('||')) { p++; const b = and(); a = truthy(a) || truthy(b); }
+    return a;
+  }
+  const v = orE();
+  if (p < T.length) throw new Error('syntax error near ' + T[p].v);
+  return v;
+}
+
+function runBody(body, ctx) {
+  for (const st of splitTop(body, [';', '\n'])) runStmt(st.trim(), ctx);
+}
+function runStmt(st, ctx) {
+  if (!st) return;
+  if (st[0] === '{' && st[st.length - 1] === '}') return runBody(st.slice(1, -1), ctx);
+  if (/^if\s*\(/.test(st)) {
+    const j = st.indexOf('(');
+    const k = matchParen(st, j);
+    const cond = st.slice(j + 1, k);
+    const rest = st.slice(k + 1).trim();
+    if (truthy(evalExpr(cond, ctx))) runStmt(rest, ctx);
+    return;
+  }
+  if (/^print\b/.test(st)) {
+    const args = st.slice(5).trim();
+    let s;
+    if (!args) s = ctx.line;
+    else s = splitTop(args, [',']).map(a => show(evalExpr(a.trim(), ctx))).join(' ');
+    ctx.emit(s);
+    return;
+  }
+  throw new Error('unsupported statement: ' + st);
+}
+
+function splitFields(line, fsep) {
+  if (fsep === ' ') return line.trim() === '' ? [] : line.trim().split(/\s+/);
+  return line.split(fsep);
+}
+
+function cmdAwk(args, stdin) {
+  let fsep = ' ', prog = null;
+  const files = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '-F') fsep = args[++i];
+    else if (a.startsWith('-F')) fsep = a.slice(2);
+    else if (prog === null) prog = a;
+    else files.push(a);
+  }
+  if (prog === null) return { err: "Usage: awk [-F fs] 'program' [file ...]\n" };
+  let P;
+  try { P = parseAwk(prog); } catch (e) { return { err: 'awk: ' + e.message + '\n' }; }
+  const r = readInputs(files, stdin, 'awk');
+  const records = [];
+  for (const it of r.items) records.push(...splitLines(it.text));
+  let out = '';
+  const ctx = { fields: [], line: '', NR: 0, emit: s => { out += s + '\n'; } };
+  try {
+    for (const b of P.begin) runBody(b, ctx);
+    for (const line of records) {
+      ctx.NR++;
+      ctx.line = line;
+      ctx.fields = splitFields(line, fsep);
+      for (const rule of P.rules) {
+        if (!rule.pat || truthy(evalExpr(rule.pat, ctx))) runBody(rule.action, ctx);
+      }
+    }
+    for (const b of P.end) runBody(b, ctx);
+  } catch (e) {
+    return { out, err: 'awk: ' + e.message + '\n' };
+  }
+  return { out, err: r.err };
+}
+
+/* ---------- sed ---------- */
+function cmdSed(args, stdin) {
+  let inplace = false, ext = false, script = null;
+  const files = [];
+  for (const a of args) {
+    if (a === '-i') inplace = true;
+    else if (a === '-E' || a === '-r') ext = true;
+    else if (script === null) script = a;
+    else files.push(a);
+  }
+  if (script === null) return { err: 'Usage: sed [-i] [-E] SCRIPT [FILE]...\n' };
+  if (script[0] !== 's' || script.length < 4) return { err: 'sed: unsupported script: ' + script + '\n' };
+  const d = script[1];
+  const segs = script.slice(2).split(d);
+  if (segs.length < 3) return { err: 'sed: unterminated s command\n' };
+  const pat = segs[0], rep = segs[1], flags = segs[2];
+  let re;
+  try {
+    re = new RegExp(ext ? pat : breToJs(pat), (flags.includes('i') ? 'i' : '') + (flags.includes('g') ? 'g' : ''));
+  } catch (e) { return { err: 'sed: invalid regular expression\n' }; }
+  const jsRep = rep.replace(/\$/g, '$$$$').replace(/\\(\d)/g, '$$$1');
+  const apply = text => splitLines(text).map(l => l.replace(re, jsRep) + '\n').join('');
+
+  if (!files.length) {
+    if (stdin === null) return { err: 'sed: no input files\n' };
+    return { out: apply(stdin) };
+  }
+  let out = '', err = '';
+  for (const f of files) {
+    const n = nodeAt(resolvePath(cwd, f));
+    if (!n || n.type !== 'file') { err += "sed: can't read " + f + ': No such file or directory\n'; continue; }
+    const res = apply(n.content);
+    if (inplace) n.content = res; else out += res;
+  }
+  return { out, err };
+}
+
+/* ---------- wc ---------- */
+function cmdWc(args, stdin) {
+  const opts = args.filter(a => a.startsWith('-')).join('');
+  const files = args.filter(a => !a.startsWith('-'));
+  const r = readInputs(files, stdin, 'wc');
+  const showAll = !/[lwc]/.test(opts);
+  let out = '';
+  for (const it of r.items) {
+    const L = splitLines(it.text);
+    const words = it.text.split(/\s+/).filter(Boolean).length;
+    const parts = [];
+    if (showAll || opts.includes('l')) parts.push(L.length);
+    if (showAll || opts.includes('w')) parts.push(words);
+    if (showAll || opts.includes('c')) parts.push(it.text.length);
+    out += parts.join(' ') + (it.name ? ' ' + it.name : '') + '\n';
+  }
+  return { out, err: r.err };
+}
+
+const HELP = [
+  'Supported commands:',
+  '  pwd, ls [dir], cd [dir], echo, clear, reset, help',
+  '  cat FILE, head -n N FILE, tail -n N FILE, tail -n +N FILE, wc -l FILE',
+  "  grep [-i -n -r -v -c -E] 'PATTERN' FILE   (also fgrep for fixed strings, egrep)",
+  '  find PATH -name "GLOB" -size +NK -type f -delete -exec CMD {} \\;',
+  '  cut -d DELIM -f LIST FILE   |   cut -c LIST FILE',
+  "  awk [-F SEP] 'pattern {action}' FILE",
+  "  sed [-i] 's/old/new/[g]' FILE",
+  '  |  pipes one command into the next'
+].join('\n') + '\n';
+
+const CMDS = {
+  pwd: () => ({ out: cwd + '\n' }),
+  ls: args => {
+    const p = args.find(a => !a.startsWith('-')) || '.';
+    const abs = resolvePath(cwd, p);
+    const n = nodeAt(abs);
+    if (!n) return { err: "ls: cannot access '" + p + "': No such file or directory\n" };
+    if (n.type === 'file') return { out: p + '\n' };
+    return { out: Object.keys(n.children).sort().map(k => n.children[k].type === 'dir' ? k + '/' : k).join('\n') + '\n' };
+  },
+  echo: args => ({ out: args.join(' ') + '\n' }),
+  clear: () => ({ clear: true }),
+  cat: (args, stdin) => {
+    const r = readInputs(args.filter(a => !a.startsWith('-')), stdin, 'cat');
+    return { out: r.items.map(i => i.text).join(''), err: r.err };
+  },
+  head: (args, stdin) => headTail(args, stdin, 'head'),
+  tail: (args, stdin) => headTail(args, stdin, 'tail'),
+  grep: (args, stdin) => cmdGrep('grep', args, stdin),
+  fgrep: (args, stdin) => cmdGrep('fgrep', args, stdin),
+  egrep: (args, stdin) => cmdGrep('egrep', args, stdin),
+  find: args => cmdFind(args),
+  cut: (args, stdin) => cmdCut(args, stdin),
+  awk: (args, stdin) => cmdAwk(args, stdin),
+  sed: (args, stdin) => cmdSed(args, stdin),
+  wc: (args, stdin) => cmdWc(args, stdin),
+  help: () => ({ out: HELP }),
+  reset: () => { fs = freshFs(); cwd = START; return { out: 'Practice files restored.\n' }; }
+};
+
+function doCd(args) {
+  const target = args[0] || HOME;
+  const abs = resolvePath(cwd, target);
+  const n = nodeAt(abs);
+  if (!n) return { err: 'bash: cd: ' + target + ': No such file or directory\n' };
+  if (n.type !== 'dir') return { err: 'bash: cd: ' + target + ': Not a directory\n' };
+  cwd = abs;
+  return { out: '' };
+}
+
+function execLine(line) {
+  let stages;
+  try { stages = splitPipes(line).map(s => tokenize(s)); }
+  catch (e) { return { out: '', err: e.message + '\n' }; }
+  if (stages.length === 1 && stages[0].length === 0) return { out: '', err: '' };
+  if (stages.some(t => t.length === 0)) return { out: '', err: "bash: syntax error near unexpected token `|'\n" };
+  if (stages.length === 1 && stages[0][0] === 'cd') return doCd(stages[0].slice(1));
+  let errAcc = '', data = null, clear = false;
+  for (const st of stages) {
+    const cmd = st[0], args = st.slice(1);
+    if (!Object.prototype.hasOwnProperty.call(CMDS, cmd)) {
+      errAcc += 'bash: ' + cmd + ': command not found\n';
+      data = '';
+      continue;
+    }
+    const r = CMDS[cmd](args, data, cmd);
+    if (r.clear) clear = true;
+    if (r.err) errAcc += r.err;
+    data = r.out || '';
+  }
+  return { out: data || '', err: errAcc, clear };
+}
+
+/* ============================================================
+   TERMINAL UI
+   ============================================================ */
+const termEl = document.getElementById('term');
+const inp = document.getElementById('inp');
+const psEl = document.getElementById('ps');
+const hist = [];
+let hIdx = 0;
+let last = null;
+
+function promptText() {
+  const d = cwd === HOME ? '~' : (cwd.startsWith(HOME + '/') ? '~' + cwd.slice(HOME.length) : cwd);
+  return 'student@ubuntu:' + d + '$';
+}
+function sysLine(cls, text) {
+  const div = document.createElement('div');
+  if (cls) div.className = cls;
+  div.textContent = text;
+  termEl.appendChild(div);
+  termEl.scrollTop = termEl.scrollHeight;
+}
+function echoPrompt(cmd) {
+  const row = document.createElement('div');
+  const p = document.createElement('span');
+  p.className = 'p';
+  p.textContent = promptText() + ' ';
+  const c = document.createElement('span');
+  c.textContent = cmd;
+  row.append(p, c);
+  termEl.appendChild(row);
+}
+function printResult(r) {
+  if (r.out) sysLine('', r.out.replace(/\n$/, ''));
+  if (r.err) sysLine('bad', r.err.replace(/\n$/, ''));
+}
+function runTyped(cmd) {
+  echoPrompt(cmd);
+  if (cmd.trim() === '') { psEl.textContent = promptText(); return; }
+  hist.push(cmd);
+  hIdx = hist.length;
+  const r = execLine(cmd);
+  if (r.clear) termEl.textContent = '';
+  else printResult(r);
+  last = { cmd, out: r.out || '' };
+  psEl.textContent = promptText();
+}
+
+inp.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const c = inp.value;
+    inp.value = '';
+    runTyped(c);
+  } else if (e.key === 'ArrowUp') {
+    if (hIdx > 0) { hIdx--; inp.value = hist[hIdx]; }
+    e.preventDefault();
+  } else if (e.key === 'ArrowDown') {
+    if (hIdx < hist.length - 1) { hIdx++; inp.value = hist[hIdx]; }
+    else { hIdx = hist.length; inp.value = ''; }
+    e.preventDefault();
+  }
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  fs = freshFs();
+  cwd = START;
+  missionBase = {};
+  last = null;
+  sysLine('ok', '# Practice files restored. Working folder: ~/ch4');
+  psEl.textContent = promptText();
+});
+document.getElementById('btnClear').addEventListener('click', () => { termEl.textContent = ''; });
+document.getElementById('btnCopy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(termEl.innerText);
+    sysLine('ok', '# Transcript copied to clipboard.');
+  } catch (e) {
+    sysLine('bad', '# Copy is not available here. Select the text in the terminal and copy it manually.');
+  }
+});
+
+/* ============================================================
+   MISSIONS
+   ============================================================ */
+const MISSIONS = [
+  { t: 'Find all .h files', d: 'List every .h file located under /usr/include.',
+    h: 'find takes: where to look, then -name followed by a quoted pattern.',
+    s: 'find /usr/include -name "*.h"' },
+  { t: 'Show the content of .h files', d: 'Find every .h file under /usr/include and automatically display its content.',
+    h: 'Use -exec cat {} \\; . The {} is replaced by each file that is found.',
+    s: 'find /usr/include -name "*.h" -exec cat {} \\;' },
+  { t: 'Find large files', d: 'From ~/ch4, list the files bigger than 1 KB. Use the current folder (.).',
+    h: '-size +1k means "more than 1 kilobyte".',
+    s: 'find . -size +1k' },
+  { t: 'Delete the .bak files', d: 'Delete all .bak files inside ~/ch4/tmp in one command. notes.txt must stay.',
+    h: 'Combine -name with -delete.',
+    s: 'find tmp -name "*.bak" -delete' },
+  { t: 'First lines of a file', d: 'Show the first 3 lines of access.log.',
+    h: 'head -n sets the number of lines.',
+    s: 'head -n 3 access.log' },
+  { t: 'A range of lines', d: 'Show only lines 5 to 7 of access.log. Use a pipe (|).',
+    h: 'Take the first 7 lines with head, then keep the last 3 with tail.',
+    s: 'head -n 7 access.log | tail -n 3' },
+  { t: 'Find ERROR lines', d: 'Show every line of access.log that contains ERROR, with line numbers.',
+    h: 'grep with the -n option shows line numbers.',
+    s: 'grep -n "ERROR" access.log' },
+  { t: 'Case-insensitive search', d: 'Find the lines containing "hello" in document.txt, whatever the case.',
+    h: 'grep -i ignores case.',
+    s: 'grep -i "hello" document.txt' },
+  { t: 'Recursive search', d: 'Search for "Sales" in every file of the current folder and its subfolders.',
+    h: 'grep -r PATTERN followed by the folder (.).',
+    s: 'grep -r "Sales" .' },
+  { t: 'Exact string', d: 'Find the exact text error*found in document.txt. The * must NOT be treated as a special character.',
+    h: 'Use the fixed-string command fgrep.',
+    s: 'fgrep "error*found" document.txt' },
+  { t: 'Lines starting with a word', d: 'Show the lines of fruits.txt that start with apple.',
+    h: 'Use ^ for the start of a line. Quote the pattern.',
+    s: "grep '^apple' fruits.txt" },
+  { t: 'Alternatives', d: 'Show the lines of fruits.txt that contain apple OR banana.',
+    h: 'Use grep -E with a pipe | between the two words.',
+    s: 'grep -E "apple|banana" fruits.txt' },
+  { t: 'Three-digit numbers', d: 'Show the lines of data.txt that contain a 3-digit number.',
+    h: '[0-9] is one digit. {3} means exactly three of them (grep -E).',
+    s: 'grep -E "[0-9]{3}" data.txt' },
+  { t: 'Extract a field (cut)', d: 'Print only the usernames (first field, separator ":") from /etc/passwd.',
+    h: 'cut -d sets the delimiter. cut -f selects the field.',
+    s: "cut -d ':' -f1 /etc/passwd" },
+  { t: 'Extract characters (cut)', d: 'Print the first 5 characters of each line of employees.txt.',
+    h: 'cut -c selects characters by position.',
+    s: 'cut -c 1-5 employees.txt' },
+  { t: 'Second column (awk)', d: 'Print the second field of data.csv (comma-separated).',
+    h: "awk -F ',' sets the separator. $2 is the second field.",
+    s: "awk -F ',' '{print $2}' data.csv" },
+  { t: 'Filter with awk', d: 'Print name and salary of the employees working in "Sales" (employees.txt). Output format: name, Salary: amount.',
+    h: 'Put a pattern $3 == "Sales" before the action in braces.',
+    s: `awk -F ", " '$3 == "Sales" {print $1 ", Salary:" $2}' employees.txt` },
+  { t: 'Condition with if (awk)', d: 'Print the name and the score of the students whose score is above 50 (scores.txt).',
+    h: 'Inside the braces: if (condition) print ...',
+    s: `awk '{if ($2 > 50) print $1, $2}' scores.txt` },
+  { t: 'BEGIN and END (awk)', d: 'Print "Start" first, then every line of fruits.txt, then "End".',
+    h: 'BEGIN runs before the input is read. END runs after it.',
+    s: `awk 'BEGIN {print "Start"} {print $0} END {print "End"}' fruits.txt` },
+  { t: 'Replace once per line (sed)', d: 'In fruits.txt, replace "apples" by "oranges" (first occurrence per line). Print only. Do not change the file.',
+    h: 'Without -i, sed prints the result on the screen.',
+    s: "sed 's/apples/oranges/' fruits.txt" },
+  { t: 'Edit in place (sed)', d: 'Replace every "cat" by "dog" in animals.txt and save the change inside the file.',
+    h: 'Use -i for in-place editing and the g flag for every occurrence.',
+    s: "sed -i 's/cat/dog/g' animals.txt" },
+  { t: 'Regex replace (sed)', d: 'Replace every 3-digit number in data.txt by ### (print only).',
+    h: 'In a basic regex, the interval is written \\{3\\}.',
+    s: "sed 's/[0-9]\\{3\\}/###/g' data.txt" }
+];
+
+let activeIdx = -1;
+let missionBase = {};
+const done = new Set();
+
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  attrs = attrs || {};
+  for (const k of Object.keys(attrs)) {
+    if (k === 'cls') e.className = attrs[k];
+    else if (k === 'on') e.addEventListener('click', attrs[k]);
+    else e.setAttribute(k, attrs[k]);
+  }
+  for (const k of kids) e.append(k);
+  return e;
+}
+
+function updateProgress() {
+  document.getElementById('prog').textContent = done.size + ' / ' + MISSIONS.length + ' completed';
+  document.getElementById('bar').style.width = (done.size / MISSIONS.length * 100) + '%';
+}
+
+function renderMissions() {
+  const box = document.getElementById('missions');
+  box.innerHTML = '';
+  MISSIONS.forEach((m, i) => {
+    box.append(el('button', { cls: 'mission' + (i === activeIdx ? ' sel' : ''), on: () => selectMission(i) },
+      el('span', { cls: 'num' }, String(i + 1)),
+      el('span', { cls: 'mtitle' }, m.t),
+      el('span', { cls: 'done' }, done.has(i) ? '✓' : '')
+    ));
+  });
+  updateProgress();
+}
+
+let fbEl, hintEl, ansEl;
+
+function feedback(msg, ok) {
+  if (!fbEl) return;
+  fbEl.textContent = msg;
+  fbEl.className = 'feedback ' + (ok ? 'ok' : 'bad');
+}
+
+function selectMission(i) {
+  activeIdx = i;
+  if (!missionBase[i]) missionBase[i] = clone(fs);
+  renderMissions();
+  renderDetail();
+}
+
+function renderDetail() {
+  const box = document.getElementById('detail');
+  box.innerHTML = '';
+  if (activeIdx < 0) {
+    box.append(el('p', {}, 'Select a mission above. Then type the command in the terminal, press Enter, and come back here to check your answer.'));
+    fbEl = null;
+    return;
+  }
+  const m = MISSIONS[activeIdx];
+  hintEl = el('p', { cls: 'small' });
+  ansEl = el('pre', { cls: 'code' });
+  ansEl.style.display = 'none';
+  fbEl = el('div', { cls: 'feedback' });
+  box.append(
+    el('h3', {}, 'Mission ' + (activeIdx + 1) + ': ' + m.t),
+    el('p', {}, m.d),
+    el('div', { cls: 'btns' },
+      el('button', { cls: 'primary', on: checkMission }, 'Check my last command'),
+      el('button', { on: () => { hintEl.textContent = 'Hint: ' + m.h; } }, 'Hint'),
+      el('button', { on: () => { ansEl.textContent = m.s; ansEl.style.display = 'block'; } }, 'Show answer'),
+      el('button', { on: restoreMissionFiles }, 'Restore mission files')
+    ),
+    hintEl, ansEl, fbEl
+  );
+}
+
+function norm(s) { return s.split('\n').map(l => l.trimEnd()).join('\n').trimEnd(); }
+
+function checkMission() {
+  if (activeIdx < 0) return feedback('Select a mission first.', false);
+  if (!last) return feedback('Run a command in the terminal first, then press Check.', false);
+  const m = MISSIONS[activeIdx];
+  const expFs = clone(missionBase[activeIdx] || freshFs());
+  const saveFs = fs, saveCwd = cwd;
+  let sol;
+  fs = expFs; cwd = START;
+  try { sol = execLine(m.s); }
+  finally { fs = saveFs; cwd = saveCwd; }
+
+  const outOk = norm(last.out) === norm(sol.out || '');
+  const fileOk = JSON.stringify(flat(expFs, '/')) === JSON.stringify(flat(fs, '/'));
+
+  if (outOk && fileOk) {
+    done.add(activeIdx);
+    renderMissions();
+    feedback('✓ Correct! Your command gives the expected result.', true);
+    return;
+  }
+  if (!outOk && !fileOk) feedback('Not yet. The output and the file state both differ from what is expected. Re-read the mission and try again.', false);
+  else if (!fileOk) feedback('The output looks right, but the files are not in the expected state. Check options such as -delete or -i.', false);
+  else feedback('Not yet. The output does not match. Compare your options and the quoting with the hint.', false);
+}
+
+function restoreMissionFiles() {
+  if (activeIdx < 0) return;
+  fs = clone(missionBase[activeIdx] || freshFs());
+  cwd = START;
+  sysLine('ok', '# Files restored to the state at the start of this mission.');
+  psEl.textContent = promptText();
+}
+
+/* ============================================================
+   CHEAT SHEET
+   ============================================================ */
+const CHEAT = [
+  ['find', 'find /usr/include -name "*.h"'],
+  ['find -exec', 'find . -name "*.txt" -exec cat {} \\;'],
+  ['cat', 'cat employees.txt'],
+  ['head', 'head -n 5 access.log'],
+  ['tail', 'tail -n +15 access.log'],
+  ['grep', 'grep "ERROR" access.log'],
+  ['grep -in', 'grep -in "hello" document.txt'],
+  ['grep -r', 'grep -r "Sales" .'],
+  ['fgrep', 'fgrep "error*found" document.txt'],
+  ['regex ^', "grep '^apple' fruits.txt"],
+  ['grep -E', 'grep -E "apple|banana" fruits.txt'],
+  ['cut -f', "cut -d ':' -f1 /etc/passwd"],
+  ['cut -c', 'cut -c 1-5 employees.txt'],
+  ['awk', "awk -F ',' '{print $2}' data.csv"],
+  ['awk filter', `awk -F ", " '$3 == "Sales" {print $1}' employees.txt`],
+  ['sed', "sed 's/apples/oranges/' fruits.txt"],
+  ['sed -i', "sed -i 's/cat/dog/g' animals.txt"]
+];
+
+function renderCheat() {
+  const box = document.getElementById('cheat');
+  CHEAT.forEach(([label, cmd]) => {
+    box.append(el('button', {
+      title: cmd,
+      on: () => { inp.value = cmd; inp.focus(); }
+    }, label));
+  });
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+renderCheat();
+renderMissions();
+renderDetail();
+psEl.textContent = promptText();
+sysLine('', 'Welcome to the Chapter 4 lab. Type "help" to see the supported commands.');
+sysLine('', 'Working folder: ~/ch4 (employees.txt, fruits.txt, access.log, data.txt and more).');
+sysLine('', 'Start with mission 1 on the right, or try: find /usr/include -name "*.h"');
+</script>
+</body>
+</html>
